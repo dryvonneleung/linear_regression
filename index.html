@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interactive visualization of linear regression</title>
+<style>
+:root{--bg:#ffffff;--surface:#f6f8f8;--text:#1f2a2e;--text2:#4a5a5e;--muted:#7b8a8c;--border:rgba(31,42,46,.14);--border-strong:rgba(31,42,46,.30);--teal:#0f766e;--coral:#e8674f;--dark:#33454a;--sq-sst:rgba(51,69,74,.22);--sq-ssr:rgba(15,118,110,.25);--sq-sse:rgba(232,103,79,.28);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14191a;--surface:#1b2224;--text:#eef2f2;--text2:#b6c3c5;--muted:#8a999b;--border:rgba(255,255,255,.14);--border-strong:rgba(255,255,255,.30);--teal:#35b3a7;--coral:#f0805f;--dark:#a9bcc0;--sq-sst:rgba(169,188,192,.25);--sq-ssr:rgba(53,179,167,.28);--sq-sse:rgba(240,128,95,.32);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14191a;--surface:#1b2224;--text:#eef2f2;--text2:#b6c3c5;--muted:#8a999b;--border:rgba(255,255,255,.14);--border-strong:rgba(255,255,255,.30);--teal:#35b3a7;--coral:#f0805f;--dark:#a9bcc0;--sq-sst:rgba(169,188,192,.25);--sq-ssr:rgba(53,179,167,.28);--sq-sse:rgba(240,128,95,.32);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+main{max-width:1020px;margin:0 auto;padding:24px 16px 44px}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:28px;line-height:1.2;font-weight:600;margin:0 0 12px}
+.top{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;margin-bottom:10px}
+.grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:14px;color:var(--text2)}
+.grp .lab{min-width:68px;font-weight:600;color:var(--text)}
+.grp label{display:flex;align-items:center;gap:5px;cursor:pointer}
+button{padding:7px 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg);color:var(--text);cursor:pointer;font:inherit;font-size:14px}
+button.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.r2row{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:8px;margin:12px 0 10px}
+.r2row .sym{font-family:Georgia,serif;font-size:20px}
+.r2bar{position:relative;height:24px;border-radius:4px;background:var(--border)}
+.r2bar>div{height:100%;border-radius:4px;background:var(--text);transition:width .08s}
+.r2bar span{position:absolute;right:8px;top:0;height:100%;display:flex;align-items:center;font-size:13px;font-weight:700;color:var(--bg)}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);gap:14px}
+@media (max-width:760px){.layout{grid-template-columns:1fr}}
+.panel{border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface)}
+.panel h2{font-size:14px;margin:2px 4px 6px;color:var(--text2);font-weight:600}
+svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+svg text{font-family:inherit}
+.tm{fill:var(--muted)}
+.gl{stroke:var(--border)}
+.ax{stroke:var(--border-strong)}
+.pt{fill:var(--text);stroke:var(--bg);stroke-width:2;cursor:grab}
+.mean{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4}
+.fit{stroke:var(--teal);stroke-width:3.5}
+.ls{stroke:var(--dark);stroke-width:2;stroke-dasharray:7 5}
+.hd{fill:var(--bg);stroke:var(--teal);stroke-width:3;cursor:ns-resize}
+.sst{stroke:var(--dark)} .ssr{stroke:var(--teal)} .sse{stroke:var(--coral)}
+.g{stroke-width:2;stroke-dasharray:4 3}
+.sqf-sst{fill:var(--sq-sst);stroke:var(--dark);stroke-width:1}
+.sqf-ssr{fill:var(--sq-ssr);stroke:var(--teal);stroke-width:1}
+.sqf-sse{fill:var(--sq-sse);stroke:var(--coral);stroke-width:1}
+.cards{display:grid;gap:8px}
+.card{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 12px}
+.card .k{font-size:12px;color:var(--muted)}
+.card .v{font-size:22px;font-weight:700;line-height:1.2}
+.card .f{font-size:12px;color:var(--text2)}
+.c-sst .v{color:var(--dark)} .c-ssr .v{color:var(--teal)} .c-sse .v{color:var(--coral)}
+.bars{margin-top:10px}
+.bars .b{display:grid;grid-template-columns:42px 1fr 52px;align-items:center;gap:8px;font-size:13px;margin:4px 0}
+.bars .t{height:14px;border-radius:3px;background:var(--border);overflow:hidden}
+.bars .t>div{height:100%;transition:width .08s}
+.sliders{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 24px}
+.row{display:grid;grid-template-columns:110px 1fr 54px;align-items:center;gap:8px;margin:4px 0}
+.row label{font-size:14px;color:var(--text2)}
+.row output{font-size:14px;font-weight:600;text-align:right}
+input[type=range]{width:100%;accent-color:var(--teal)}
+#msg{margin:12px 0 0;font-size:15px;font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.note{color:var(--muted);font-size:13px;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>Interactive visualization<br>of linear regression</h1>
+
+<div class="top">
+  <button id="reset">Reset</button>
+  <div class="grp" role="radiogroup" aria-label="Which gaps to show"><span class="lab">Show gaps</span>
+    <label><input type="radio" name="view" value="none"> None</label>
+    <label><input type="radio" name="view" value="sst"> SST: points to mean</label>
+    <label><input type="radio" name="view" value="ssr"> SSR: line to mean</label>
+    <label><input type="radio" name="view" value="sse" checked> SSE: points to line</label>
+  </div>
+  <div class="grp" role="radiogroup" aria-label="Draw gaps as"><span class="lab">Draw as</span>
+    <label><input type="radio" name="mode" value="lines"> Lines</label>
+    <label><input type="radio" name="mode" value="squares" checked> Squares</label>
+  </div>
+</div>
+
+<div class="r2row"><span class="sym">R²</span><div class="r2bar" role="img" aria-label="R squared bar"><div id="r2fill"></div><span id="r2txt"></span></div></div>
+
+<div class="layout">
+  <div class="panel">
+    <h2>Drag the line’s two handles, or drag a point. Click an empty spot to add a point.</h2>
+    <svg id="plot" viewBox="0 0 640 420" role="img" aria-label="Scatter plot with a regression line you can move"></svg>
+  </div>
+  <div class="panel">
+    <h2>Sums of squares for your line</h2>
+    <div class="cards">
+      <div class="card c-sst"><div class="k">SST: total sum of squares</div><div class="v" id="vsst"></div><div class="f">Σ(y − ȳ)²  · points to the mean</div></div>
+      <div class="card c-ssr"><div class="k">SSR: regression (explained) sum of squares</div><div class="v" id="vssr"></div><div class="f">Σ(ŷ − ȳ)²  · line to the mean</div></div>
+      <div class="card c-sse"><div class="k">SSE: error (residual) sum of squares</div><div class="v" id="vsse"></div><div class="f">Σ(y − ŷ)²  · points to the line</div></div>
+      <div class="card"><div class="k">R² = 1 − SSE / SST</div><div class="v" id="vr2"></div><div class="f" id="vid"></div></div>
+    </div>
+    <div class="bars" aria-hidden="true">
+      <div class="b"><span>SST</span><div class="t"><div id="bsst" style="background:var(--dark)"></div></div><span id="psst"></span></div>
+      <div class="b"><span>SSR</span><div class="t"><div id="bssr" style="background:var(--teal)"></div></div><span id="pssr"></span></div>
+      <div class="b"><span>SSE</span><div class="t"><div id="bsse" style="background:var(--coral)"></div></div><span id="psse"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="sliders">
+  <div class="row"><label for="s1">Slope (b1)</label><input type="range" id="s1" min="-1" max="4" step="0.01"><output id="o1"></output></div>
+  <div class="row"><label for="s0">Intercept (b0)</label><input type="range" id="s0" min="-5" max="20" step="0.05"><output id="o0"></output></div>
+</div>
+<div class="btns">
+  <button class="primary" id="snap">Snap to least squares</button>
+  <button id="flat">Flat line at the mean</button>
+  <button id="rand">Random data</button>
+  <button id="undo">Remove last point</button>
+  <label style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--text2)"><input type="checkbox" id="cLS"> Show least squares line</label>
+</div>
+<p id="msg" aria-live="polite"></p>
+<p class="note">ALY 6115 · SST is fixed by the data. For any line, SSE measures how far the points are from it, and R² = 1 − SSE / SST. SST = SSR + SSE holds exactly only for the least squares line, so slide the line around and watch the two sides stop matching. If the line fits worse than the mean (SSE greater than SST), R² is negative. Other sources call the three sums TSS, ESS and RSS: their RSS is our SSE.</p>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var DEF=[[1,4.1],[1.5,6.2],[2,5.2],[2.2,7.9],[3,8.4],[3.4,7.3],[3.9,10.8],[4.5,9.6],[5,12.7],[5.4,10.9],[6,13.4],[6.3,14.8],[7,12.9],[7.5,16.2],[8,15.1]];
+var pts=DEF.map(function(p){return p.slice()});
+var XR=[0,9],YR=[0,22],W=640,H=420,L=50,R=622,T=14,B=372;
+var PX=function(x){return L+(x-XR[0])/(XR[1]-XR[0])*(R-L)};
+var PY=function(y){return B-(y-YR[0])/(YR[1]-YR[0])*(B-T)};
+var XL=0.6,XRH=8.4;
+var b0=0,b1=0,view='sse',mode='squares',drag=null,anim=null;
+
+function stats(){
+  var n=pts.length,sx=0,sy=0,i;for(i=0;i<n;i++){sx+=pts[i][0];sy+=pts[i][1]}
+  var xb=sx/n,yb=sy/n,sxx=0,sxy=0,sst=0;
+  for(i=0;i<n;i++){var dx=pts[i][0]-xb,dy=pts[i][1]-yb;sxx+=dx*dx;sxy+=dx*dy;sst+=dy*dy}
+  var ok=n>=2&&sxx>1e-9,sl=ok?sxy/sxx:0;
+  return {n:n,xb:xb,yb:yb,sst:sst,ok:ok,b1:sl,b0:yb-sl*xb};
+}
+function sums(S){
+  var sse=0,ssr=0;
+  pts.forEach(function(p){var yh=b0+b1*p[0];sse+=(p[1]-yh)*(p[1]-yh);ssr+=(yh-S.yb)*(yh-S.yb)});
+  return {sse:sse,ssr:ssr};
+}
+function f(v,d){return v.toFixed(d===undefined?2:d)}
+
+function draw(S){
+  var h='<defs><clipPath id="cp"><rect x="'+L+'" y="'+T+'" width="'+(R-L)+'" height="'+(B-T)+'"/></clipPath></defs>',t;
+  for(t=0;t<=20;t+=5){h+='<line class="gl" x1="'+L+'" x2="'+R+'" y1="'+PY(t)+'" y2="'+PY(t)+'"/><text class="tm" x="'+(L-8)+'" y="'+(PY(t)+4)+'" font-size="12" text-anchor="end">'+t+'</text>'}
+  for(t=0;t<=9;t++){h+='<text class="tm" x="'+PX(t)+'" y="'+(B+18)+'" font-size="12" text-anchor="middle">'+t+'</text>'}
+  h+='<line class="ax" x1="'+L+'" x2="'+R+'" y1="'+B+'" y2="'+B+'"/><line class="ax" x1="'+L+'" x2="'+L+'" y1="'+T+'" y2="'+B+'"/>';
+  h+='<text class="tm" x="'+((L+R)/2)+'" y="'+(B+42)+'" font-size="13" text-anchor="middle">Items in the order</text>';
+  h+='<text class="tm" transform="translate(14 '+((T+B)/2)+') rotate(-90)" font-size="13" text-anchor="middle">Pack time (min)</text>';
+  h+='<g clip-path="url(#cp)">';
+  if(view!=='none'){
+    pts.forEach(function(p){
+      var px=PX(p[0]),yh=b0+b1*p[0],a,b;
+      if(view==='sst'){a=p[1];b=S.yb}else if(view==='ssr'){a=yh;b=S.yb}else{a=p[1];b=yh}
+      var ya=PY(a),yb2=PY(b),side=Math.abs(ya-yb2);
+      if(mode==='squares'){
+        var sx=(px+side>R)?px-side:px;
+        h+='<rect class="sqf-'+view+'" x="'+sx.toFixed(1)+'" y="'+Math.min(ya,yb2).toFixed(1)+'" width="'+side.toFixed(1)+'" height="'+side.toFixed(1)+'"/>';
+      }
+      h+='<line class="g '+view+'" x1="'+px+'" x2="'+px+'" y1="'+ya+'" y2="'+yb2+'"/>';
+    });
+  }
+  h+='<line class="mean" x1="'+L+'" x2="'+R+'" y1="'+PY(S.yb)+'" y2="'+PY(S.yb)+'"/>';
+  if($('cLS').checked&&S.ok)h+='<line class="ls" x1="'+PX(XR[0])+'" y1="'+PY(S.b0+S.b1*XR[0])+'" x2="'+PX(XR[1])+'" y2="'+PY(S.b0+S.b1*XR[1])+'"/>';
+  h+='<line class="fit" x1="'+PX(XR[0])+'" y1="'+PY(b0+b1*XR[0])+'" x2="'+PX(XR[1])+'" y2="'+PY(b0+b1*XR[1])+'"/>';
+  h+='</g>';
+  h+='<text class="tm" x="'+(R-4)+'" y="'+(PY(S.yb)-6)+'" font-size="12" text-anchor="end">mean of y (ȳ = '+f(S.yb,1)+')</text>';
+  pts.forEach(function(p){h+='<circle class="pt" cx="'+PX(p[0])+'" cy="'+PY(p[1])+'" r="6.5"><title>Drag me</title></circle>'});
+  [XL,XRH].forEach(function(x){h+='<circle class="hd" cx="'+PX(x)+'" cy="'+PY(Math.max(YR[0],Math.min(YR[1],b0+b1*x)))+'" r="9"><title>Drag to tilt or move the line</title></circle>'});
+  $('plot').innerHTML=h;
+}
+
+function update(){
+  var S=stats(),Q=sums(S),sst=S.sst,r2=sst>0?1-Q.sse/sst:0;
+  $('o1').textContent=f(b1,2);$('o0').textContent=f(b0,2);
+  $('s1').value=Math.max(-1,Math.min(4,b1));$('s0').value=Math.max(-5,Math.min(20,b0));
+  $('vsst').textContent=f(sst,1);$('vssr').textContent=f(Q.ssr,1);$('vsse').textContent=f(Q.sse,1);
+  $('vr2').textContent=f(r2,3);
+  var diff=Math.abs(Q.ssr+Q.sse-sst);
+  $('vid').textContent=(diff<=0.005*Math.max(sst,1))?'SSR + SSE = '+f(Q.ssr+Q.sse,1)+' = SST ✓':'SSR + SSE = '+f(Q.ssr+Q.sse,1)+', not equal to SST ('+f(sst,1)+')';
+  var mx=Math.max(sst,Q.ssr,Q.sse,1e-9);
+  $('bsst').style.width=(sst/mx*100)+'%';$('bssr').style.width=(Q.ssr/mx*100)+'%';$('bsse').style.width=(Q.sse/mx*100)+'%';
+  $('psst').textContent='100%';$('pssr').textContent=sst>0?f(100*Q.ssr/sst,0)+'%':'–';$('psse').textContent=sst>0?f(100*Q.sse/sst,0)+'%':'–';
+  $('r2fill').style.width=(Math.max(0,Math.min(1,r2))*100)+'%';$('r2txt').textContent=f(r2,2);
+  $('r2txt').style.color=(r2>0.12)?'var(--bg)':'var(--text)';
+  if(S.ok){
+    var mn=0;pts.forEach(function(p){var e=p[1]-(S.b0+S.b1*p[0]);mn+=e*e});
+    if(Math.abs(b0-S.b0)<0.1&&Math.abs(b1-S.b1)<0.04)$('msg').textContent='You found the least squares line: SSE is as small as it can be ('+f(mn,1)+'), R² is as high as it can be ('+f(1-mn/sst,3)+'), and SST = SSR + SSE.';
+    else if(r2<0)$('msg').textContent='This line fits worse than just using the mean, so R² is negative.';
+    else $('msg').textContent='Your SSE is '+f(Q.sse-mn,1)+' above the minimum ('+f(mn,1)+'). The best possible R² is '+f(1-mn/sst,3)+'.';
+  }else $('msg').textContent='Add at least two points with different x values.';
+  draw(S);
+}
+
+document.querySelectorAll('input[name=view]').forEach(function(r){r.addEventListener('change',function(){view=this.value;update()})});
+document.querySelectorAll('input[name=mode]').forEach(function(r){r.addEventListener('change',function(){mode=this.value;update()})});
+$('cLS').addEventListener('change',update);
+$('s1').addEventListener('input',function(){stop();b1=+this.value;update()});
+$('s0').addEventListener('input',function(){stop();b0=+this.value;update()});
+function stop(){if(anim){cancelAnimationFrame(anim);anim=null}}
+function animTo(t0,t1){stop();var a0=b0,a1=b1,st=null,dur=700;
+  function step(ts){if(st===null)st=ts;var u=Math.min(1,(ts-st)/dur),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;b0=a0+(t0-a0)*e;b1=a1+(t1-a1)*e;update();if(u<1)anim=requestAnimationFrame(step);else anim=null}
+  anim=requestAnimationFrame(step)}
+$('snap').addEventListener('click',function(){var S=stats();if(S.ok)animTo(S.b0,S.b1)});
+$('flat').addEventListener('click',function(){animTo(stats().yb,0)});
+$('reset').addEventListener('click',function(){stop();pts=DEF.map(function(p){return p.slice()});b0=stats().yb;b1=0;update()});
+$('rand').addEventListener('click',function(){stop();pts=[];for(var i=0;i<15;i++){var x=1+Math.random()*7,y=3+1.5*x+(Math.random()+Math.random()+Math.random()-1.5)*5;pts.push([Math.round(x*10)/10,Math.max(1,Math.min(21,Math.round(y*10)/10))])}b0=stats().yb;b1=0;update()});
+$('undo').addEventListener('click',function(){if(pts.length>2){pts.pop();update()}});
+
+var svg=$('plot');
+function toData(e){var r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*W,sy=(e.clientY-r.top)/r.height*H;
+  return{sx:sx,sy:sy,x:XR[0]+(sx-L)/(R-L)*(XR[1]-XR[0]),y:YR[0]+(B-sy)/(B-T)*(YR[1]-YR[0])}}
+svg.addEventListener('pointerdown',function(e){
+  var d=toData(e),i,best=null,bd=15;
+  [XL,XRH].forEach(function(x,k){var dx=PX(x)-d.sx,dy=PY(Math.max(YR[0],Math.min(YR[1],b0+b1*x)))-d.sy,dist=Math.sqrt(dx*dx+dy*dy);if(dist<bd){bd=dist;best={t:'h',k:k}}});
+  if(!best){for(i=0;i<pts.length;i++){var ddx=PX(pts[i][0])-d.sx,ddy=PY(pts[i][1])-d.sy,dd=Math.sqrt(ddx*ddx+ddy*ddy);if(dd<bd){bd=dd;best={t:'p',k:i}}}}
+  if(best){stop();drag=best;e.preventDefault()}
+  else if(d.sx>L&&d.sx<R&&d.sy>T&&d.sy<B&&pts.length<25){pts.push([Math.round(d.x*10)/10,Math.round(d.y*10)/10]);update();e.preventDefault()}
+});
+window.addEventListener('pointermove',function(e){
+  if(!drag)return;var d=toData(e);
+  if(drag.t==='p'){pts[drag.k][0]=Math.max(XR[0]+0.1,Math.min(XR[1]-0.1,Math.round(d.x*20)/20));pts[drag.k][1]=Math.max(YR[0]+0.2,Math.min(YR[1]-0.2,Math.round(d.y*10)/10))}
+  else{var yl=b0+b1*XL,yr=b0+b1*XRH,ny=Math.max(-4,Math.min(26,d.y));if(drag.k===0)yl=ny;else yr=ny;b1=(yr-yl)/(XRH-XL);b0=yl-b1*XL}
+  update();
+});
+window.addEventListener('pointerup',function(){drag=null});
+window.addEventListener('pointercancel',function(){drag=null});
+
+b0=stats().yb;b1=0;update();
+})();
+</script>
+</body>
+</html>
