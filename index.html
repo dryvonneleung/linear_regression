@@ -5,232 +5,943 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Interactive visualization of linear regression</title>
 <style>
-:root{--bg:#ffffff;--surface:#f6f8f8;--text:#1f2a2e;--text2:#4a5a5e;--muted:#7b8a8c;--border:rgba(31,42,46,.14);--border-strong:rgba(31,42,46,.30);--teal:#0f766e;--coral:#e8674f;--dark:#33454a;--sq-sst:rgba(51,69,74,.22);--sq-ssr:rgba(15,118,110,.25);--sq-sse:rgba(232,103,79,.28);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14191a;--surface:#1b2224;--text:#eef2f2;--text2:#b6c3c5;--muted:#8a999b;--border:rgba(255,255,255,.14);--border-strong:rgba(255,255,255,.30);--teal:#35b3a7;--coral:#f0805f;--dark:#a9bcc0;--sq-sst:rgba(169,188,192,.25);--sq-ssr:rgba(53,179,167,.28);--sq-sse:rgba(240,128,95,.32);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14191a;--surface:#1b2224;--text:#eef2f2;--text2:#b6c3c5;--muted:#8a999b;--border:rgba(255,255,255,.14);--border-strong:rgba(255,255,255,.30);--teal:#35b3a7;--coral:#f0805f;--dark:#a9bcc0;--sq-sst:rgba(169,188,192,.25);--sq-ssr:rgba(53,179,167,.28);--sq-sse:rgba(240,128,95,.32);color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{
+  --bg:#f3f5f8; --panel:#ffffff; --ink:#1c2630; --muted:#566272; --rule:#d8dee6; --soft:#eef2f7;
+  --sst:#7a4fc0; --ssr:#2f6db3; --sse:#c0334f;
+  --r2:#0f8b8d; --adj:#e0792f; --pred:#6b7280;
+  --r2-text:#0b6e70; --adj-text:#a8480b; --pred-text:#4b5563;
+  --focus:#1b5fd0;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
-main{max-width:1020px;margin:0 auto;padding:24px 16px 44px}
-h1{font-family:Georgia,"Times New Roman",serif;font-size:28px;line-height:1.2;font-weight:600;margin:0 0 12px}
-.top{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;margin-bottom:10px}
-.grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:14px;color:var(--text2)}
-.grp .lab{min-width:68px;font-weight:600;color:var(--text)}
-.grp label{display:flex;align-items:center;gap:5px;cursor:pointer}
-button{padding:7px 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg);color:var(--text);cursor:pointer;font:inherit;font-size:14px}
-button.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-.r2row{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:8px;margin:12px 0 10px}
-.r2row .sym{font-family:Georgia,serif;font-size:20px}
-.r2bar{position:relative;height:24px;border-radius:4px;background:var(--border)}
-.r2bar>div{height:100%;border-radius:4px;background:var(--text);transition:width .08s}
-.r2bar span{position:absolute;right:8px;top:0;height:100%;display:flex;align-items:center;font-size:13px;font-weight:700;color:var(--bg)}
-.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);gap:14px}
-@media (max-width:760px){.layout{grid-template-columns:1fr}}
-.panel{border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface)}
-.panel h2{font-size:14px;margin:2px 4px 6px;color:var(--text2);font-weight:600}
-svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
-svg text{font-family:inherit}
-.tm{fill:var(--muted)}
-.gl{stroke:var(--border)}
-.ax{stroke:var(--border-strong)}
-.pt{fill:var(--text);stroke:var(--bg);stroke-width:2;cursor:grab}
-.mean{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4}
-.fit{stroke:var(--teal);stroke-width:3.5}
-.ls{stroke:var(--dark);stroke-width:2;stroke-dasharray:7 5}
-.hd{fill:var(--bg);stroke:var(--teal);stroke-width:3;cursor:ns-resize}
-.sst{stroke:var(--dark)} .ssr{stroke:var(--teal)} .sse{stroke:var(--coral)}
-.g{stroke-width:2;stroke-dasharray:4 3}
-.sqf-sst{fill:var(--sq-sst);stroke:var(--dark);stroke-width:1}
-.sqf-ssr{fill:var(--sq-ssr);stroke:var(--teal);stroke-width:1}
-.sqf-sse{fill:var(--sq-sse);stroke:var(--coral);stroke-width:1}
-.cards{display:grid;gap:8px}
-.card{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 12px}
-.card .k{font-size:12px;color:var(--muted)}
-.card .v{font-size:22px;font-weight:700;line-height:1.2}
-.card .f{font-size:12px;color:var(--text2)}
-.c-sst .v{color:var(--dark)} .c-ssr .v{color:var(--teal)} .c-sse .v{color:var(--coral)}
-.bars{margin-top:10px}
-.bars .b{display:grid;grid-template-columns:42px 1fr 52px;align-items:center;gap:8px;font-size:13px;margin:4px 0}
-.bars .t{height:14px;border-radius:3px;background:var(--border);overflow:hidden}
-.bars .t>div{height:100%;transition:width .08s}
-.sliders{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 24px}
-.row{display:grid;grid-template-columns:110px 1fr 54px;align-items:center;gap:8px;margin:4px 0}
-.row label{font-size:14px;color:var(--text2)}
-.row output{font-size:14px;font-weight:600;text-align:right}
-input[type=range]{width:100%;accent-color:var(--teal)}
-#msg{margin:12px 0 0;font-size:15px;font-weight:600}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
-.note{color:var(--muted);font-size:13px;margin-top:16px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 18px 48px}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.2;margin:0}
+h1{font-size:1.7rem}
+h2{font-size:1.3rem}
+h3{font-size:1.02rem}
+p{margin:0}
+.top{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px}
+.jump{display:flex;gap:18px;flex-wrap:wrap;font-size:.9rem;margin:0 0 16px}
+.jump a{color:var(--ssr)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px;margin-bottom:22px}
+.lead{color:var(--muted);max-width:74ch;margin:6px 0 14px}
+button,.btn{font:inherit;font-size:.92rem;padding:7px 13px;border:1px solid #b9c3cf;background:#fff;color:var(--ink);border-radius:6px;cursor:pointer}
+button:hover{background:var(--soft)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--ssr);border-color:var(--ssr);color:#fff}
+button.primary:hover{background:#265c9c}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+legend{float:left;padding:0;margin-right:12px;font-weight:600;font-size:.92rem}
+fieldset label{display:inline-flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 32px;margin-bottom:14px}
+.r2top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.r2top .lab{font-family:var(--serif);font-weight:600;font-size:1.1rem}
+.track{position:relative;flex:1;height:14px;background:var(--soft);border-radius:7px;overflow:hidden;border:1px solid var(--rule)}
+.track i{position:absolute;left:0;top:0;bottom:0;background:var(--r2);width:0;transition:width .08s linear}
+.r2top output{font-variant-numeric:tabular-nums;font-weight:700;min-width:4.5ch;text-align:right}
+.r2note{font-size:.85rem;color:var(--sse);min-height:1.2em;margin:-8px 0 10px}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:22px;align-items:start}
+.hint{font-size:.9rem;color:var(--muted);margin:0 0 6px}
+svg.plot{width:100%;height:auto;display:block;background:#fcfdfe;border:1px solid var(--rule);border-radius:6px;user-select:none;-webkit-user-select:none}
+svg.plot text{font-family:var(--sans);fill:var(--muted);font-size:12px}
+.grid{stroke:#e7ecf1;stroke-width:1}
+.axis{stroke:#9aa6b4;stroke-width:1.2}
+.sum{padding:10px 0;border-top:1px solid var(--rule)}
+.sum:first-of-type{border-top:0;padding-top:0}
+.sumhead{display:flex;align-items:center;gap:8px;font-weight:600}
+.sumhead small{font-weight:400;color:var(--muted)}
+.chip{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}
+.sumdef{font-size:.85rem;color:var(--muted);margin:2px 0 4px 20px}
+.sumnum{display:flex;align-items:baseline;gap:10px;margin-left:20px;font-variant-numeric:tabular-nums}
+.sumnum output{font-size:1.5rem;font-weight:700}
+.pct{font-size:.88rem;color:var(--muted)}
+.meter{height:7px;background:var(--soft);border-radius:4px;margin:6px 0 0 20px;overflow:hidden}
+.meter i{display:block;height:100%;width:0}
+.eq{font-family:var(--serif);font-size:1.02rem;margin:12px 0 4px;font-variant-numeric:tabular-nums}
+.identity{font-size:.88rem;color:var(--muted);margin-top:6px}
+.identity.ok{color:#17734a}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;margin-top:16px}
+.slider{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:.92rem}
+.slider>span:first-child{min-width:13ch}
+.slider output{font-variant-numeric:tabular-nums;font-weight:600;min-width:5ch;text-align:right}
+input[type=range]{width:100%;accent-color:var(--ssr)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.btnrow label{font-size:.92rem;display:inline-flex;gap:6px;align-items:center;cursor:pointer;margin-left:6px}
+.note{font-size:.86rem;color:var(--muted);margin-top:14px;max-width:96ch}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:22px;align-items:start}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 8px}
+.legend label{display:inline-flex;gap:7px;align-items:center;font-size:.92rem;cursor:pointer}
+.sw{display:inline-block;width:18px;height:4px;border-radius:2px}
+.read{border-top:1px solid var(--rule)}
+.read:first-of-type{border-top:0}
+.read .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-top:10px}
+.read .hd b{display:inline-flex;align-items:center;gap:8px}
+.read .num{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.read .chg{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:6px;font-weight:400}
+.read p{font-size:.86rem;color:var(--muted);margin:0 0 10px 26px}
+.worked{background:var(--soft);border-radius:8px;padding:10px 12px;margin-top:6px;font-size:.92rem}
+.worked .f{font-family:var(--serif);font-variant-numeric:tabular-nums;margin-top:4px}
+.takeaway{margin-top:12px;font-size:.93rem}
+.stepper{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:10px;align-items:center;margin-top:12px;font-size:.92rem}
+details{margin-top:14px;font-size:.9rem}
+summary{cursor:pointer;font-weight:600}
+table.vals{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums;font-size:.88rem}
+table.vals th,table.vals td{padding:4px 12px;text-align:right;border-bottom:1px solid var(--rule)}
+table.vals th:first-child,table.vals td:first-child{text-align:left}
+table.vals tr.sel td{background:#fff6e8;font-weight:600}
+.scrolls{overflow-x:auto}
+pre{background:var(--soft);padding:10px 12px;border-radius:8px;overflow-x:auto;font-size:.85rem;margin:8px 0 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.err{color:var(--sse)}
+fieldset.models{flex-direction:column;align-items:flex-start;gap:7px;margin-bottom:14px}
+fieldset.models legend{float:none;margin:0 0 6px}
+.gdot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+.eqline{font-family:var(--serif);font-variant-numeric:tabular-nums;font-size:1rem;margin:3px 0}
+.eqline b{font-family:var(--sans);font-size:.88rem}
+table.vals td.w{text-align:left;color:var(--muted);max-width:46ch}
+table.vals th.w{text-align:left}
+@media (max-width:880px){
+  .main,.two{grid-template-columns:1fr}
+  .controls{grid-template-columns:1fr}
+  .stepper{grid-template-columns:1fr 1fr}
+  .stepper #looLabel{grid-column:1/-1;order:-1}
+}
+@media (prefers-reduced-motion:reduce){.track i{transition:none}}
 </style>
 </head>
 <body>
-<main>
-<h1>Interactive visualization<br>of linear regression</h1>
+<div class="wrap">
 
 <div class="top">
-  <button id="reset">Reset</button>
-  <div class="grp" role="radiogroup" aria-label="Which gaps to show"><span class="lab">Show gaps</span>
-    <label><input type="radio" name="view" value="none"> None</label>
-    <label><input type="radio" name="view" value="sst"> SST: points to mean</label>
-    <label><input type="radio" name="view" value="ssr"> SSR: line to mean</label>
-    <label><input type="radio" name="view" value="sse" checked> SSE: points to line</label>
-  </div>
-  <div class="grp" role="radiogroup" aria-label="Draw gaps as"><span class="lab">Draw as</span>
-    <label><input type="radio" name="mode" value="lines"> Lines</label>
-    <label><input type="radio" name="mode" value="squares" checked> Squares</label>
-  </div>
+  <h1>Interactive visualization of linear regression</h1>
+  <button id="reset" type="button">Reset</button>
 </div>
+<nav class="jump" aria-label="Sections">
+  <a href="#groups">Multiple regression: distance, items, Express</a>
+  <a href="#adjusted">Adjusted R²</a>
+  <a href="#predicted">Predicted R²</a>
+</nav>
 
-<div class="r2row"><span class="sym">R²</span><div class="r2bar" role="img" aria-label="R squared bar"><div id="r2fill"></div><span id="r2txt"></span></div></div>
+<!-- ===================== 1b. MULTIPLE REGRESSION: DISTANCE, ITEMS, EXPRESS ===================== -->
+<section class="panel" id="groups" aria-labelledby="grpTitle">
+  <h2 id="grpTitle">Multiple regression: distance, items and Express shipping</h2>
+  <p class="lead">Delivery time depends on distance and on the number of items in the order, and it also depends on the shipping type. Express is a dummy variable: 1 for express orders and 0 for standard orders. Add the predictors one at a time and watch what changes. The last model adds distance × Express (the interaction term), so the two shipping types can have different slopes for distance. These 60 orders are simulated for teaching.</p>
 
-<div class="layout">
-  <div class="panel">
-    <h2>Drag the line’s two handles, or drag a point. Click an empty spot to add a point.</h2>
-    <svg id="plot" viewBox="0 0 640 420" role="img" aria-label="Scatter plot with a regression line you can move"></svg>
-  </div>
-  <div class="panel">
-    <h2>Sums of squares for your line</h2>
-    <div class="cards">
-      <div class="card c-sst"><div class="k">SST: total sum of squares</div><div class="v" id="vsst"></div><div class="f">Σ(y − ȳ)²  · points to the mean</div></div>
-      <div class="card c-ssr"><div class="k">SSR: regression (explained) sum of squares</div><div class="v" id="vssr"></div><div class="f">Σ(ŷ − ȳ)²  · line to the mean</div></div>
-      <div class="card c-sse"><div class="k">SSE: error (residual) sum of squares</div><div class="v" id="vsse"></div><div class="f">Σ(y − ŷ)²  · points to the line</div></div>
-      <div class="card"><div class="k">R² = 1 − SSE / SST</div><div class="v" id="vr2"></div><div class="f" id="vid"></div></div>
+  <fieldset class="models">
+    <legend>Model</legend>
+    <label><input type="radio" name="gmodel" value="1" checked> 1. Distance only: time = b0 + b1 × distance</label>
+    <label><input type="radio" name="gmodel" value="2"> 2. Add items: time = b0 + b1 × distance + b2 × items</label>
+    <label><input type="radio" name="gmodel" value="3"> 3. Add Express (parallel lines): … + b3 × Express</label>
+    <label><input type="radio" name="gmodel" value="4"> 4. Add the interaction (separate slopes): … + b4 × distance × Express</label>
+  </fieldset>
+
+  <div class="two">
+    <div>
+      <div class="legend" aria-hidden="true" style="margin-bottom:10px">
+        <span style="display:inline-flex;gap:7px;align-items:center;font-size:.92rem"><span class="gdot" style="background:#2f6db3"></span>Standard (Express = 0)</span>
+        <span style="display:inline-flex;gap:7px;align-items:center;font-size:.92rem"><span class="gdot" style="background:#d1495b"></span>Express (Express = 1)</span>
+      </div>
+      <fieldset style="margin-bottom:8px">
+        <legend>Chart x-axis</legend>
+        <label><input type="radio" name="gaxis" value="d" checked> Distance</label>
+        <label><input type="radio" name="gaxis" value="i"> Items</label>
+        <label style="margin-left:14px"><input type="checkbox" id="gAdj" checked> Adjust points to the held value</label>
+      </fieldset>
+      <svg class="plot" id="svgG" role="img" aria-label="Delivery time for standard and express orders, with fitted lines" style="touch-action:pan-y"></svg>
+      <p class="hint" style="margin-top:6px">Click or drag on the chart to move the marker. The lines show the model with the other numeric predictor held fixed at the value below.</p>
+      <div class="controls" style="grid-template-columns:1fr;margin-top:10px">
+        <label class="slider" for="gHold"><span id="gHoldLab">Items held at</span><input id="gHold" type="range" min="1" max="8" step="1" value="4"><output id="gHoldVal"></output></label>
+        <label class="slider" for="gGap"><span>Slope gap in the data</span><input id="gGap" type="range" min="0" max="2" step="0.05" value="1"><output id="gGapVal"></output></label>
+      </div>
+      <div class="btnrow"><button id="gNew" type="button">New random data</button></div>
     </div>
-    <div class="bars" aria-hidden="true">
-      <div class="b"><span>SST</span><div class="t"><div id="bsst" style="background:var(--dark)"></div></div><span id="psst"></span></div>
-      <div class="b"><span>SSR</span><div class="t"><div id="bssr" style="background:var(--teal)"></div></div><span id="pssr"></span></div>
-      <div class="b"><span>SSE</span><div class="t"><div id="bsse" style="background:var(--coral)"></div></div><span id="psse"></span></div>
+
+    <div>
+      <div class="read" aria-live="polite">
+        <h3 style="margin-top:2px">What the model says</h3>
+        <div id="gEq" style="margin:8px 0 10px"></div>
+        <p id="gProbe" style="margin:0 0 4px"></p>
+      </div>
+      <div class="worked" aria-live="polite"><div id="gTake"></div></div>
     </div>
   </div>
+
+  <h3 style="margin-top:20px">Coefficients for the selected model</h3>
+  <div class="scrolls"><table class="vals" id="gCoef"></table></div>
+
+  <h3 style="margin-top:20px">All four models on the same data</h3>
+  <div class="scrolls"><table class="vals" id="gCmp"></table></div>
+
+  <p class="note">Each coefficient is read holding the other predictors fixed. That is why the chart needs a held value: a line for distance only makes sense once items is fixed at a number, and the points are shifted to that value (the fitted value at the held number plus each order’s own residual) so they sit around the lines. Untick the box to see the raw points. Set the slope gap to 0 and both groups share the same distance slope, so model 3 fits as well as model 4 and the interaction term is not significant. Each added predictor can only raise R²; adjusted R² and predicted R² show whether it was worth adding. Standard is the reference group, as in the dummy variable examples in Module 6.</p>
+
+  <details>
+    <summary>Fit these four models in Python (statsmodels)</summary>
+<pre><code>import statsmodels.formula.api as smf
+
+# make Standard the reference group (statsmodels would pick "Express" alphabetically)
+g = "C(shipping, Treatment('Standard'))"
+
+m1 = smf.ols("time ~ distance", data=df).fit()
+m2 = smf.ols("time ~ distance + items", data=df).fit()
+m3 = smf.ols(f"time ~ distance + items + {g}", data=df).fit()   # parallel lines
+m4 = smf.ols(f"time ~ distance * {g} + items", data=df).fit()   # separate slopes
+
+print(m4.summary())   # the distance:Express row is the interaction term</code></pre>
+  </details>
+</section>
+
+<!-- ===================== 2. ADJUSTED R² ===================== -->
+<section class="panel" id="adjusted" aria-labelledby="adjTitle">
+  <h2 id="adjTitle">Adjusted R²: is each extra predictor worth it?</h2>
+  <p class="lead">R² can only go up when you add a predictor, even a useless one. Adjusted R² subtracts a penalty for every predictor, so it rises only when the new predictor earns its place. Here the first predictor is x, using the points in the predicted R² chart below, which you can edit. Every extra predictor is a column of random noise with no link to y.</p>
+
+  <div class="two">
+    <div>
+      <div class="legend" role="group" aria-label="Lines to show">
+        <label><input type="checkbox" data-series="r2" checked><span class="sw" style="background:var(--r2)"></span>R²</label>
+        <label><input type="checkbox" data-series="adj" checked><span class="sw" style="background:var(--adj)"></span>Adjusted R²</label>
+        <label><input type="checkbox" data-series="pred" checked><span class="sw" style="background:var(--pred)"></span>Predicted R²</label>
+      </div>
+      <svg class="plot" id="svgA" role="img" aria-label="R squared, adjusted R squared and predicted R squared against the number of predictors" style="touch-action:pan-y"></svg>
+      <p class="hint" style="margin-top:6px">Click or drag along the chart to change k. Hollow dots fall below −1 and are drawn at the bottom edge.</p>
+
+      <div class="stepper">
+        <button id="kMinus" type="button" aria-label="Remove a noise predictor">−</button>
+        <label style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center" for="kRange"><span>Predictors (k)</span><input id="kRange" type="range" min="1" max="10" step="1" value="1"></label>
+        <button id="kPlus" type="button" aria-label="Add a noise predictor">+</button>
+        <button id="newNoise" type="button">New random noise</button>
+        <span></span>
+      </div>
+    </div>
+
+    <div>
+      <div class="read">
+        <div class="hd"><b><span class="chip" style="background:var(--r2)"></span>R²</b><span><span class="num" id="aR2" style="color:var(--r2-text)"></span><span class="chg" id="aR2c"></span></span></div>
+        <p>How much of the variation in y the model explains in this data. Never falls when a predictor is added.</p>
+      </div>
+      <div class="read">
+        <div class="hd"><b><span class="chip" style="background:var(--adj)"></span>Adjusted R²</b><span><span class="num" id="aAdj" style="color:var(--adj-text)"></span><span class="chg" id="aAdjc"></span></span></div>
+        <p>R² with a penalty for each predictor. Rises only if the new predictor helps more than chance would.</p>
+      </div>
+      <div class="read">
+        <div class="hd"><b><span class="chip" style="background:var(--pred)"></span>Predicted R²</b><span><span class="num" id="aPred" style="color:var(--pred-text)"></span><span class="chg" id="aPredc"></span></span></div>
+        <p>How well the model predicts points it has not seen. Falls when the model starts fitting noise. See the next section.</p>
+      </div>
+
+      <div class="worked" aria-live="polite">
+        <div><b>The penalty</b> · n = <span id="wN"></span> points, k = <span id="wK"></span> predictors</div>
+        <div class="f">Adjusted R² = 1 − (1 − R²) × (n − 1) / (n − k − 1)</div>
+        <div class="f" id="wNum"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="takeaway" id="aTake" aria-live="polite"></p>
+  <p class="note" style="margin-top:6px">Adding one predictor raises adjusted R² only if that predictor’s t statistic is larger than 1 in absolute value. A categorical predictor with m levels counts as m − 1 predictors. By chance a noise predictor can occasionally nudge adjusted R² up with so few points, so click New random noise a few times to see the typical pattern. With more points the penalty is gentler: add points in the predicted R² chart further down, or drag one, and watch the curves change.</p>
+
+  <details>
+    <summary>Show the numbers for every k</summary>
+    <div class="scrolls"><table class="vals" id="tbl"></table></div>
+  </details>
+</section>
+
+<!-- ===================== 3. PREDICTED R² ===================== -->
+<section class="panel" id="predicted" aria-labelledby="predTitle">
+  <h2 id="predTitle">Predicted R²: how well would the model predict a new point?</h2>
+  <p class="lead">R² grades the line on the same points that built it. Predicted R² is stricter. Take one point out, refit the line without it, and predict that point. Do this for every point in turn. The squared errors add up to PRESS (predicted residual error sum of squares), and predicted R² = 1 − PRESS / SST.</p>
+
+  <div class="two">
+    <div>
+      <p class="hint">Click a point to leave it out, or drag it to move it. Click an empty spot to add a point (up to 25).</p>
+      <svg class="plot" id="svgB" role="group" aria-label="Leave-one-out fits"></svg>
+      <div class="stepper" style="grid-template-columns:auto auto 1fr auto">
+        <button id="looPrev" type="button">Previous point</button>
+        <button id="looNext" type="button">Next point</button>
+        <span id="looLabel"></span>
+        <label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="looAll"> Show every left-out line</label>
+      </div>
+      <div class="btnrow">
+        <button id="random" type="button">Random data</button>
+        <button id="removeLast" type="button">Remove last point</button>
+      </div>
+      <div class="legend" style="margin-top:10px" aria-hidden="true">
+        <span style="display:inline-flex;gap:7px;align-items:center;font-size:.88rem"><span class="sw" style="background:var(--ssr)"></span>Line from all points</span>
+        <span style="display:inline-flex;gap:7px;align-items:center;font-size:.88rem"><span class="sw" style="background:var(--pred);height:0;border-top:3px dashed var(--pred)"></span>Line without this point</span>
+        <span style="display:inline-flex;gap:7px;align-items:center;font-size:.88rem"><span class="sw" style="background:var(--sse)"></span>Ordinary residual</span>
+        <span style="display:inline-flex;gap:7px;align-items:center;font-size:.88rem"><span class="sw" style="background:#2b3440"></span>Left-out error</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="read" aria-live="polite">
+        <div class="hd"><b id="bTitle"></b></div>
+        <p id="bWhy" style="margin-left:0;margin-top:6px"></p>
+        <div class="sum" style="padding-top:0">
+          <div class="sumhead"><span class="chip" style="background:var(--sse)"></span>Ordinary residual <small>from the line built with this point</small></div>
+          <div class="sumnum"><output id="bRes"></output></div>
+        </div>
+        <div class="sum">
+          <div class="sumhead"><span class="chip" style="background:#2b3440"></span>Left-out error <small>from the line built without it</small></div>
+          <div class="sumnum"><output id="bLoo"></output><span class="pct" id="bRatio"></span></div>
+        </div>
+      </div>
+
+      <div class="worked">
+        <div class="f" id="bR2"></div>
+        <div class="f" id="bPress" style="margin-top:6px"></div>
+        <div class="f" id="bPred" style="margin-top:6px"></div>
+      </div>
+      <p class="takeaway" id="bTake"></p>
+    </div>
+  </div>
+
+  <p class="note">A point far from the others in x pulls the line toward itself, so leaving it out changes the line the most and its left-out error is much bigger than its residual. That is why one unusual point can drag predicted R² down much further than it drags R². Try dragging a point far from the rest in the chart above.</p>
+
+  <details>
+    <summary>Get these in Python (statsmodels)</summary>
+<pre><code>import statsmodels.formula.api as smf
+
+model = smf.ols("y ~ x", data=df).fit()
+
+model.rsquared        # R²
+model.rsquared_adj    # adjusted R²  (also "Adj. R-squared" in model.summary())
+
+# Predicted R² is not in the summary; compute it from the PRESS residuals
+press = (model.get_influence().resid_press ** 2).sum()
+pred_r2 = 1 - press / model.centered_tss</code></pre>
+  </details>
+</section>
+
 </div>
 
-<div class="sliders">
-  <div class="row"><label for="s1">Slope (b1)</label><input type="range" id="s1" min="-1" max="4" step="0.01"><output id="o1"></output></div>
-  <div class="row"><label for="s0">Intercept (b0)</label><input type="range" id="s0" min="-5" max="20" step="0.05"><output id="o0"></output></div>
-</div>
-<div class="btns">
-  <button class="primary" id="snap">Snap to least squares</button>
-  <button id="flat">Flat line at the mean</button>
-  <button id="rand">Random data</button>
-  <button id="undo">Remove last point</button>
-  <label style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--text2)"><input type="checkbox" id="cLS"> Show least squares line</label>
-</div>
-<p id="msg" aria-live="polite"></p>
-<p class="note">ALY 6115 · SST is fixed by the data. For any line, SSE measures how far the points are from it, and R² = 1 − SSE / SST. SST = SSR + SSE holds exactly only for the least squares line, so slide the line around and watch the two sides stop matching. If the line fits worse than the mean (SSE greater than SST), R² is negative. Other sources call the three sums TSS, ESS and RSS: their RSS is our SSE.</p>
-</main>
 <script>
-(function(){
-var $=function(i){return document.getElementById(i)};
-var DEF=[[1,4.1],[1.5,6.2],[2,5.2],[2.2,7.9],[3,8.4],[3.4,7.3],[3.9,10.8],[4.5,9.6],[5,12.7],[5.4,10.9],[6,13.4],[6.3,14.8],[7,12.9],[7.5,16.2],[8,15.1]];
-var pts=DEF.map(function(p){return p.slice()});
-var XR=[0,9],YR=[0,22],W=640,H=420,L=50,R=622,T=14,B=372;
-var PX=function(x){return L+(x-XR[0])/(XR[1]-XR[0])*(R-L)};
-var PY=function(y){return B-(y-YR[0])/(YR[1]-YR[0])*(B-T)};
-var XL=0.6,XRH=8.4;
-var b0=0,b1=0,view='sse',mode='squares',drag=null,anim=null;
+(() => {
+'use strict';
 
-function stats(){
-  var n=pts.length,sx=0,sy=0,i;for(i=0;i<n;i++){sx+=pts[i][0];sy+=pts[i][1]}
-  var xb=sx/n,yb=sy/n,sxx=0,sxy=0,sst=0;
-  for(i=0;i<n;i++){var dx=pts[i][0]-xb,dy=pts[i][1]-yb;sxx+=dx*dx;sxy+=dx*dy;sst+=dy*dy}
-  var ok=n>=2&&sxx>1e-9,sl=ok?sxy/sxx:0;
-  return {n:n,xb:xb,yb:yb,sst:sst,ok:ok,b1:sl,b0:yb-sl*xb};
-}
-function sums(S){
-  var sse=0,ssr=0;
-  pts.forEach(function(p){var yh=b0+b1*p[0];sse+=(p[1]-yh)*(p[1]-yh);ssr+=(yh-S.yb)*(yh-S.yb)});
-  return {sse:sse,ssr:ssr};
-}
-function f(v,d){return v.toFixed(d===undefined?2:d)}
+/* ---------- helpers ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MINUS = '\u2212';
 
-function draw(S){
-  var h='<defs><clipPath id="cp"><rect x="'+L+'" y="'+T+'" width="'+(R-L)+'" height="'+(B-T)+'"/></clipPath></defs>',t;
-  for(t=0;t<=20;t+=5){h+='<line class="gl" x1="'+L+'" x2="'+R+'" y1="'+PY(t)+'" y2="'+PY(t)+'"/><text class="tm" x="'+(L-8)+'" y="'+(PY(t)+4)+'" font-size="12" text-anchor="end">'+t+'</text>'}
-  for(t=0;t<=9;t++){h+='<text class="tm" x="'+PX(t)+'" y="'+(B+18)+'" font-size="12" text-anchor="middle">'+t+'</text>'}
-  h+='<line class="ax" x1="'+L+'" x2="'+R+'" y1="'+B+'" y2="'+B+'"/><line class="ax" x1="'+L+'" x2="'+L+'" y1="'+T+'" y2="'+B+'"/>';
-  h+='<text class="tm" x="'+((L+R)/2)+'" y="'+(B+42)+'" font-size="13" text-anchor="middle">Items in the order</text>';
-  h+='<text class="tm" transform="translate(14 '+((T+B)/2)+') rotate(-90)" font-size="13" text-anchor="middle">Pack time (min)</text>';
-  h+='<g clip-path="url(#cp)">';
-  if(view!=='none'){
-    pts.forEach(function(p){
-      var px=PX(p[0]),yh=b0+b1*p[0],a,b;
-      if(view==='sst'){a=p[1];b=S.yb}else if(view==='ssr'){a=yh;b=S.yb}else{a=p[1];b=yh}
-      var ya=PY(a),yb2=PY(b),side=Math.abs(ya-yb2);
-      if(mode==='squares'){
-        var sx=(px+side>R)?px-side:px;
-        h+='<rect class="sqf-'+view+'" x="'+sx.toFixed(1)+'" y="'+Math.min(ya,yb2).toFixed(1)+'" width="'+side.toFixed(1)+'" height="'+side.toFixed(1)+'"/>';
-      }
-      h+='<line class="g '+view+'" x1="'+px+'" x2="'+px+'" y1="'+ya+'" y2="'+yb2+'"/>';
+function el(name, attrs, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const k in (attrs || {})) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+function fmt(v, d = 2) {
+  if (!Number.isFinite(v)) return '\u2014';
+  const s = Math.abs(v).toFixed(d);
+  return (v < 0 && Number(s) !== 0 ? MINUS : '') + s;
+}
+function fmtR(v) {                       // R-squared style numbers, 3 decimals, tame huge negatives
+  if (v === -Infinity || v < -99) return '< ' + MINUS + '99';
+  return fmt(v, 3);
+}
+function signed(v, d = 3) {
+  if (!Number.isFinite(v)) return '';
+  if (v < -99) return '';
+  const s = Math.abs(v).toFixed(d);
+  if (Number(s) === 0) return '\u00b10.' + '0'.repeat(d);
+  return (v < 0 ? MINUS : '+') + s;
+}
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- data and state ---------- */
+const X0 = 0, X1 = 10, Y0 = 0, Y1 = 16;   // shared chart domain
+const MAXPTS = 25, MINPTS = 3;
+const DEFAULT = [[1,4.1],[2,3.2],[2.5,6.8],[3,5.0],[4,7.9],[4.5,6.1],[5,9.4],[6,8.0],[6.5,11.2],[7.5,9.1],[8,12.6],[9,11.0]];
+
+let nextId = 0;
+let pts = [];
+const mk = (x, y) => ({ id: nextId++, x, y });
+
+const state = {
+  seed: 149, k: 1, show: { r2: true, adj: true, pred: true },
+  loo: 0, looAll: false
+};
+
+function loadDefault() {
+  nextId = 0;
+  pts = DEFAULT.map(([x, y]) => mk(x, y));
+}
+
+function stats() {
+  const n = pts.length;
+  let sx = 0, sy = 0;
+  for (const p of pts) { sx += p.x; sy += p.y; }
+  const xbar = sx / n, ybar = sy / n;
+  let sxx = 0, sxy = 0, sst = 0;
+  for (const p of pts) {
+    const dx = p.x - xbar, dy = p.y - ybar;
+    sxx += dx * dx; sxy += dx * dy; sst += dy * dy;
+  }
+  const ls1 = sxx > 1e-12 ? sxy / sxx : 0;
+  return { n, xbar, ybar, sxx, sxy, sst, ls0: ybar - ls1 * xbar, ls1 };
+}
+
+const range = (a, b, st) => { const o = []; for (let v = a; v <= b + 1e-9; v += st) o.push(Math.round(v * 1000) / 1000); return o; };
+const round2 = v => Math.round(v * 100) / 100;
+
+/* ---------- plot scaffolding ---------- */
+function makePlot(svg, W, H, m, xd, yd) {
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  return {
+    svg, W, H, m, iw, ih, xd, yd,
+    sx: v => m.l + (v - xd[0]) / (xd[1] - xd[0]) * iw,
+    sy: v => m.t + ih - (v - yd[0]) / (yd[1] - yd[0]) * ih,
+    ix: p => xd[0] + (p - m.l) / iw * (xd[1] - xd[0]),
+    iy: p => yd[0] + (m.t + ih - p) / ih * (yd[1] - yd[0])
+  };
+}
+function svgPoint(P, e) {
+  const r = P.svg.getBoundingClientRect();
+  return { px: (e.clientX - r.left) * P.W / r.width, py: (e.clientY - r.top) * P.H / r.height };
+}
+function drawAxes(P, g, o) {
+  clear(g);
+  const { m, iw, ih } = P;
+  for (const v of o.yTicks) {
+    el('line', { x1: m.l, x2: m.l + iw, y1: P.sy(v), y2: P.sy(v), class: 'grid' }, g);
+    const t = el('text', { x: m.l - 8, y: P.sy(v) + 4, 'text-anchor': 'end' }, g); t.textContent = o.yFmt ? o.yFmt(v) : v;
+  }
+  for (const v of o.xTicks) {
+    el('line', { x1: P.sx(v), x2: P.sx(v), y1: m.t, y2: m.t + ih, class: 'grid' }, g);
+    const t = el('text', { x: P.sx(v), y: m.t + ih + 18, 'text-anchor': 'middle' }, g); t.textContent = v;
+  }
+  el('line', { x1: m.l, x2: m.l + iw, y1: m.t + ih, y2: m.t + ih, class: 'axis' }, g);
+  el('line', { x1: m.l, x2: m.l, y1: m.t, y2: m.t + ih, class: 'axis' }, g);
+  if (o.zero !== undefined) el('line', { x1: m.l, x2: m.l + iw, y1: P.sy(o.zero), y2: P.sy(o.zero), stroke: '#6f7c8b', 'stroke-width': 1.4 }, g);
+  const xl = el('text', { x: m.l + iw / 2, y: P.H - 6, 'text-anchor': 'middle' }, g); xl.textContent = o.xLabel;
+  const yl = el('text', { x: 14, y: m.t + ih / 2, 'text-anchor': 'middle', transform: `rotate(-90 14 ${m.t + ih / 2})` }, g); yl.textContent = o.yLabel;
+}
+function addClip(svg, id, P) {
+  const defs = el('defs', {}, svg);
+  const cp = el('clipPath', { id }, defs);
+  el('rect', { x: P.m.l, y: P.m.t, width: P.iw, height: P.ih }, cp);
+}
+
+/* ---------- regression with extra predictors (QR) ---------- */
+function hash3(a, b, c) {
+  let h = (2166136261 ^ a) >>> 0;
+  h = Math.imul(h ^ (b + 0x9e3779b9), 16777619) >>> 0;
+  h = Math.imul(h ^ (c + 0x85ebca6b), 2246822519) >>> 0;
+  h ^= h >>> 13; h = Math.imul(h, 3266489917) >>> 0; h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function gauss(seed, id, j) {
+  const u1 = Math.max(hash3(seed, id, 2 * j), 1e-9), u2 = hash3(seed, id, 2 * j + 1);
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+
+function fitTerms(k) {                       // x plus (k - 1) noise columns
+  const n = pts.length, y = pts.map(p => p.y);
+  const cols = [Array(n).fill(1), pts.map(p => p.x)];
+  for (let j = 1; j < k; j++) cols.push(pts.map(p => gauss(state.seed, p.id, j)));
+  const Q = [];
+  for (const c of cols) {
+    let v = c.slice(); const n0 = Math.sqrt(dot(v, v));
+    if (n0 < 1e-12) continue;
+    v = v.map(a => a / n0);
+    for (let pass = 0; pass < 2; pass++) for (const q of Q) { const d = dot(q, v); for (let i = 0; i < n; i++) v[i] -= d * q[i]; }
+    const nr = Math.sqrt(dot(v, v));
+    if (nr < 1e-8) continue;
+    Q.push(v.map(a => a / nr));
+  }
+  const fit = Array(n).fill(0), h = Array(n).fill(0);
+  for (const q of Q) { const d = dot(q, y); for (let i = 0; i < n; i++) { fit[i] += d * q[i]; h[i] += q[i] * q[i]; } }
+  const ybar = y.reduce((a, b) => a + b, 0) / n;
+  let sst = 0, sse = 0, press = 0, singular = false;
+  for (let i = 0; i < n; i++) {
+    const e = y[i] - fit[i];
+    sst += (y[i] - ybar) ** 2; sse += e * e;
+    const d = 1 - h[i];
+    if (d < 1e-9) singular = true; else press += (e / d) ** 2;
+  }
+  const r2 = 1 - sse / sst;
+  const adj = 1 - (1 - r2) * (n - 1) / (n - k - 1);
+  const pred = singular ? -Infinity : 1 - press / sst;
+  return { k, n, r2, adj, pred, sse, sst, press: singular ? Infinity : press };
+}
+
+/* ---------- Adjusted R² section ---------- */
+const svgA = $('#svgA');
+const gAxA = el('g', {}, svgA);
+const gDynA = el('g', {}, svgA);
+let PA = null;
+const SER = [
+  { key: 'r2', col: '#0f8b8d' },
+  { key: 'adj', col: '#e0792f' },
+  { key: 'pred', col: '#6b7280' }
+];
+
+function renderA() {
+  const n = pts.length, kmax = Math.max(1, n - 2);
+  if (state.k > kmax) state.k = kmax;
+  const rows = [];
+  for (let k = 1; k <= kmax; k++) rows.push(fitTerms(k));
+
+  const slider = $('#kRange');
+  slider.max = kmax; slider.value = state.k;
+  $('#kMinus').disabled = state.k <= 1;
+  $('#kPlus').disabled = state.k >= kmax;
+
+  PA = makePlot(svgA, 640, 400, { l: 48, r: 18, t: 14, b: 46 }, [0.5, kmax + 0.5], [-1, 1]);
+  const step = kmax > 14 ? 2 : 1;
+  const xt = []; for (let k = 1; k <= kmax; k += step) xt.push(k);
+  drawAxes(PA, gAxA, { xTicks: xt, yTicks: [-1, -0.5, 0, 0.5, 1], yFmt: v => (v < 0 ? MINUS : '') + Math.abs(v).toFixed(1), xLabel: 'Number of predictors, k (x plus random noise predictors)', yLabel: 'Value', zero: 0 });
+
+  const g = gDynA; clear(g);
+  const bw = PA.iw / (kmax);
+  el('rect', { x: PA.sx(state.k) - bw / 2, y: PA.m.t, width: bw, height: PA.ih, fill: '#fff1de' }, g);
+  el('line', { x1: PA.sx(state.k), x2: PA.sx(state.k), y1: PA.m.t, y2: PA.m.t + PA.ih, stroke: '#e0792f', 'stroke-width': 1.2, 'stroke-dasharray': '3 4' }, g);
+
+  for (const s of SER) {
+    if (!state.show[s.key]) continue;
+    const coords = rows.map(r => {
+      const v = r[s.key], vc = clamp(Number.isFinite(v) ? v : -9, -1, 1);
+      return [PA.sx(r.k), PA.sy(vc), v < -1 || !Number.isFinite(v), r.k];
+    });
+    el('polyline', { points: coords.map(c => c[0] + ',' + c[1]).join(' '), fill: 'none', stroke: s.col, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, g);
+    for (const c of coords) {
+      const sel = c[3] === state.k;
+      el('circle', { cx: c[0], cy: c[1], r: sel ? 6 : 3.8, fill: c[2] ? '#fff' : s.col, stroke: c[2] ? s.col : '#fff', 'stroke-width': c[2] ? 2 : (sel ? 2 : 1) }, g);
+    }
+  }
+
+  // readouts
+  const cur = rows[state.k - 1], prev = state.k > 1 ? rows[state.k - 2] : null;
+  $('#aR2').textContent = fmtR(cur.r2);
+  $('#aAdj').textContent = fmtR(cur.adj);
+  $('#aPred').textContent = fmtR(cur.pred);
+  const chg = (id, key) => { $(id).textContent = prev ? signed(cur[key] - prev[key]) + ' vs k \u2212 1' : ''; if (prev && !Number.isFinite(cur[key] - prev[key])) $(id).textContent = ''; };
+  chg('#aR2c', 'r2'); chg('#aAdjc', 'adj'); chg('#aPredc', 'pred');
+  $('#wN').textContent = n; $('#wK').textContent = state.k;
+  const mult = (n - 1) / (n - state.k - 1);
+  $('#wNum').textContent = `= 1 ${MINUS} (1 ${MINUS} ${fmt(cur.r2, 3)}) \u00d7 ${n - 1} / ${n - state.k - 1} = 1 ${MINUS} ${fmt(1 - cur.r2, 3)} \u00d7 ${fmt(mult, 2)} = ${fmt(cur.adj, 3)}`;
+
+  // takeaway
+  const argmax = key => { let b = null; for (const r of rows) if (Number.isFinite(r[key]) && (b === null || r[key] > b[key] + 1e-12)) b = r; return b ? b.k : 1; };
+  const kAdj = argmax('adj'), kPred = argmax('pred');
+  let t = `With ${n} points you can add up to ${kmax} predictors. Adjusted R² is highest at k = ${kAdj} and predicted R² is highest at k = ${kPred}, while R² keeps climbing to k = ${kmax}.`;
+  if (state.k > 1) {
+    const f = rows[0];
+    t += ` Compared with k = 1, at k = ${state.k}: R² ${signed(cur.r2 - f.r2)}, adjusted R² ${Number.isFinite(cur.adj - f.adj) ? signed(cur.adj - f.adj) : ''}${Number.isFinite(cur.pred - f.pred) && cur.pred > -99 ? ', predicted R² ' + signed(cur.pred - f.pred) : ', predicted R² far lower'}.`;
+  }
+  $('#aTake').textContent = t;
+
+  // table
+  const tb = $('#tbl'); tb.innerHTML = '';
+  const hr = tb.insertRow(); ['k', 'R²', 'Adjusted R²', 'Predicted R²'].forEach(h => { const c = document.createElement('th'); c.textContent = h; hr.appendChild(c); });
+  for (const r of rows) {
+    const tr = tb.insertRow(); if (r.k === state.k) tr.className = 'sel';
+    [r.k, fmtR(r.r2), fmtR(r.adj), fmtR(r.pred)].forEach(v => { tr.insertCell().textContent = v; });
+  }
+}
+
+/* scrub k on chart A */
+let scrubbing = false;
+function kFromEvent(e) {
+  const { px } = svgPoint(PA, e);
+  const kmax = Math.max(1, pts.length - 2);
+  return clamp(Math.round(PA.ix(px)), 1, kmax);
+}
+svgA.addEventListener('pointerdown', e => { scrubbing = true; svgA.setPointerCapture(e.pointerId); state.k = kFromEvent(e); renderA(); });
+svgA.addEventListener('pointermove', e => { if (!scrubbing) return; const k = kFromEvent(e); if (k !== state.k) { state.k = k; renderA(); } });
+const endScrub = () => { scrubbing = false; };
+svgA.addEventListener('pointerup', endScrub); svgA.addEventListener('pointercancel', endScrub);
+
+/* ---------- Predicted R² section ---------- */
+const svgB = $('#svgB');
+const PB = makePlot(svgB, 640, 400, { l: 46, r: 16, t: 14, b: 40 }, [X0, X1], [Y0, Y1]);
+addClip(svgB, 'clipB', PB);
+const gAxB = el('g', {}, svgB);
+const gDynB = el('g', {}, svgB);
+drawAxes(PB, gAxB, { xTicks: range(0, 10, 1), yTicks: range(0, 16, 2), xLabel: 'x', yLabel: 'y' });
+
+function looFit(skip) {
+  let n = 0, sx = 0, sy = 0;
+  pts.forEach((p, i) => { if (i !== skip) { n++; sx += p.x; sy += p.y; } });
+  const xb = sx / n, yb = sy / n;
+  let sxx = 0, sxy = 0;
+  pts.forEach((p, i) => { if (i !== skip) { sxx += (p.x - xb) ** 2; sxy += (p.x - xb) * (p.y - yb); } });
+  if (sxx < 1e-9) return null;
+  const b1 = sxy / sxx;
+  return { b0: yb - b1 * xb, b1 };
+}
+
+function pickBiggestLoo() {            // start on the point whose left-out error is largest
+  let best = 0, bv = -1;
+  pts.forEach((p, i) => { const f = looFit(i); if (!f) return; const e = Math.abs(p.y - (f.b0 + f.b1 * p.x)); if (e > bv) { bv = e; best = i; } });
+  return best;
+}
+
+function renderB() {
+  const n = pts.length;
+  state.loo = clamp(state.loo, 0, n - 1);
+  const S = stats();
+  const full = { b0: S.ls0, b1: S.ls1 };
+  const fits = pts.map((p, i) => looFit(i));
+  const errs = pts.map((p, i) => fits[i] ? p.y - (fits[i].b0 + fits[i].b1 * p.x) : NaN);
+  const res = pts.map(p => p.y - (full.b0 + full.b1 * p.x));
+  let sse = 0, press = 0; res.forEach(e => sse += e * e); errs.forEach(e => press += e * e);
+  const sst = S.sst, r2 = 1 - sse / sst, pred = 1 - press / sst;
+
+  const P = PB, g = gDynB; clear(g);
+  const plot = el('g', { 'clip-path': 'url(#clipB)' }, g);
+  const line = (f, o) => el('line', Object.assign({ x1: P.sx(X0), x2: P.sx(X1), y1: P.sy(f.b0 + f.b1 * X0), y2: P.sy(f.b0 + f.b1 * X1) }, o), plot);
+
+  if (state.looAll) fits.forEach((f, i) => { if (f && i !== state.loo) line(f, { stroke: '#6b7280', 'stroke-opacity': .35, 'stroke-width': 1.3 }); });
+  line(full, { stroke: '#2f6db3', 'stroke-width': 3 });
+  const i = state.loo, p = pts[i], f = fits[i];
+  if (f) line(f, { stroke: '#4b5563', 'stroke-width': 3, 'stroke-dasharray': '8 6' });
+
+  // residual and left-out error segments
+  const cx = P.sx(p.x);
+  el('line', { x1: cx - 4, x2: cx - 4, y1: P.sy(p.y), y2: P.sy(full.b0 + full.b1 * p.x), stroke: '#c0334f', 'stroke-width': 3.2 }, plot);
+  if (f) el('line', { x1: cx + 4, x2: cx + 4, y1: P.sy(p.y), y2: P.sy(f.b0 + f.b1 * p.x), stroke: '#2b3440', 'stroke-width': 3.2 }, plot);
+
+  pts.forEach((q, j) => {
+    const on = j === i;
+    el('circle', { cx: P.sx(q.x), cy: P.sy(q.y), r: 15, fill: 'transparent', 'data-idx': j, style: 'cursor:grab' }, g);
+    if (on) el('circle', { cx: P.sx(q.x), cy: P.sy(q.y), r: 12, fill: 'none', stroke: '#e0792f', 'stroke-width': 2.4, 'pointer-events': 'none' }, g);
+    el('circle', { cx: P.sx(q.x), cy: P.sy(q.y), r: on ? 6.5 : 5.5, fill: on ? '#fff' : '#1c2630', stroke: on ? '#1c2630' : '#fff', 'stroke-width': on ? 2.4 : 1.4, 'pointer-events': 'none' }, g);
+  });
+
+  // readouts
+  $('#looLabel').textContent = `Point ${i + 1} of ${n} left out (x = ${fmt(p.x, 1)}, y = ${fmt(p.y, 1)})`;
+  $('#bTitle').textContent = `Leaving out point ${i + 1}`;
+  $('#bRes').textContent = fmt(res[i]);
+  $('#bLoo').textContent = fmt(errs[i]);
+  const ratio = Math.abs(errs[i]) / Math.max(Math.abs(res[i]), 1e-9);
+  $('#bRatio').textContent = Number.isFinite(ratio) && Math.abs(res[i]) > 0.05 ? `${fmt(ratio, 1)}\u00d7 the residual` : '';
+  $('#bWhy').textContent = 'The point is predicted by a line that never saw it, so the miss is usually larger than its ordinary residual.';
+  $('#bR2').textContent = `SSE = Σ residuals² = ${fmt(sse)}  \u2192  R² = 1 ${MINUS} ${fmt(sse)} / ${fmt(sst)} = ${fmt(r2, 3)}`;
+  $('#bPress').textContent = `PRESS = Σ left-out errors² = ${fmt(press)}`;
+  $('#bPred').textContent = `Predicted R² = 1 ${MINUS} PRESS / SST = 1 ${MINUS} ${fmt(press)} / ${fmt(sst)} = ${fmt(pred, 3)}`;
+  $('#bTake').textContent = `PRESS is ${fmt(press / sse, 2)} times SSE, so predicted R² (${fmt(pred, 3)}) is below R² (${fmt(r2, 3)}). The gap is the price of judging the line on points it has not seen.`;
+}
+
+$('#looPrev').addEventListener('click', () => { state.loo = (state.loo - 1 + pts.length) % pts.length; renderB(); });
+$('#looNext').addEventListener('click', () => { state.loo = (state.loo + 1) % pts.length; renderB(); });
+$('#looAll').addEventListener('change', e => { state.looAll = e.target.checked; renderB(); });
+
+/* ---------- editing the data (predicted R² chart) ---------- */
+let dragIdx = null;
+svgB.style.touchAction = 'none';
+svgB.addEventListener('pointerdown', e => {
+  const idx = e.target.getAttribute && e.target.getAttribute('data-idx');
+  const { px, py } = svgPoint(PB, e);
+  if (idx !== null && idx !== undefined) {
+    dragIdx = +idx; state.loo = dragIdx; svgB.setPointerCapture(e.pointerId); svgB.style.cursor = 'grabbing'; renderData();
+  } else if (px >= PB.m.l && px <= PB.m.l + PB.iw && py >= PB.m.t && py <= PB.m.t + PB.ih && pts.length < MAXPTS) {
+    pts.push(mk(round2(clamp(PB.ix(px), X0, X1)), round2(clamp(PB.iy(py), Y0, Y1))));
+    state.loo = pts.length - 1; renderData();
+  }
+});
+svgB.addEventListener('pointermove', e => {
+  if (dragIdx === null || !pts[dragIdx]) return;
+  const { px, py } = svgPoint(PB, e);
+  pts[dragIdx].x = clamp(PB.ix(px), X0, X1); pts[dragIdx].y = clamp(PB.iy(py), Y0, Y1);
+  renderData();
+});
+const endDrag = () => { dragIdx = null; svgB.style.cursor = ''; };
+svgB.addEventListener('pointerup', endDrag); svgB.addEventListener('pointercancel', endDrag);
+
+/* ---------- controls ---------- */
+$('#removeLast').addEventListener('click', () => { if (pts.length > MINPTS) { pts.pop(); renderData(); } });
+$('#random').addEventListener('click', () => {
+  const n = 12, sl = 0.4 + Math.random() * 1.0, ic = 1 + Math.random() * 4, sd = 1.4;
+  nextId = 0; pts = [];
+  for (let i = 0; i < n; i++) {
+    const x = 0.8 + Math.random() * 8.4;
+    const u = Math.sqrt(-2 * Math.log(Math.random() + 1e-9)) * Math.cos(2 * Math.PI * Math.random());
+    pts.push(mk(round2(x), round2(clamp(ic + sl * x + sd * u, 0.3, 15.7))));
+  }
+  state.seed = 1 + Math.floor(Math.random() * 9999); state.loo = pickBiggestLoo();
+  renderData();
+});
+$('#reset').addEventListener('click', () => {
+  loadDefault();
+  state.seed = 149; state.k = 1; state.loo = pickBiggestLoo(); state.looAll = false; state.show = { r2: true, adj: true, pred: true };
+  $('#looAll').checked = false;
+  $$('[data-series]').forEach(c => c.checked = true);
+  resetG(); renderAll();
+});
+
+$('#kRange').addEventListener('input', e => { state.k = +e.target.value; renderA(); });
+$('#kMinus').addEventListener('click', () => { state.k = Math.max(1, state.k - 1); renderA(); });
+$('#kPlus').addEventListener('click', () => { state.k = Math.min(Math.max(1, pts.length - 2), state.k + 1); renderA(); });
+$('#newNoise').addEventListener('click', () => { state.seed = 1 + Math.floor(Math.random() * 99999); renderA(); });
+$$('[data-series]').forEach(c => c.addEventListener('change', () => { state.show[c.dataset.series] = c.checked; renderA(); }));
+
+/* ---------- Multiple regression with a group ---------- */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function lgamma(z) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let y = z, tmp = z + 5.5; tmp -= (z + 0.5) * Math.log(tmp);
+  let ser = 1.000000000190015; for (const cj of c) ser += cj / ++y;
+  return -tmp + Math.log(2.5066282746310005 * ser / z);
+}
+function betacf(a, b, x) {
+  const FP = 1e-300; const qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FP) d = FP; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++) {
+    const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FP) d = FP; c = 1 + aa / c; if (Math.abs(c) < FP) c = FP; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FP) d = FP; c = 1 + aa / c; if (Math.abs(c) < FP) c = FP; d = 1 / d;
+    const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break;
+  }
+  return h;
+}
+function betai(a, b, x) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+const tTwoSided = (t, df) => betai(df / 2, 0.5, df / (df + t * t));
+function invert(A) {
+  const n = A.length;
+  const M = A.map((r, i) => r.concat(Array.from({ length: n }, (_, j) => i === j ? 1 : 0)));
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-12) return null;
+    [M[c], M[p]] = [M[p], M[c]];
+    const d = M[c][c]; for (let j = 0; j < 2 * n; j++) M[c][j] /= d;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c]; if (f) for (let j = 0; j < 2 * n; j++) M[r][j] -= f * M[c][j]; }
+  }
+  return M.map(r => r.slice(n));
+}
+function ols(X, y) {
+  const n = X.length, p = X[0].length;
+  const XtX = Array.from({ length: p }, () => Array(p).fill(0)), Xty = Array(p).fill(0);
+  for (let i = 0; i < n; i++) for (let a = 0; a < p; a++) { Xty[a] += X[i][a] * y[i]; for (let b = 0; b < p; b++) XtX[a][b] += X[i][a] * X[i][b]; }
+  const inv = invert(XtX); if (!inv) return null;
+  const beta = inv.map(r => dot(r, Xty));
+  const ybar = y.reduce((a, b) => a + b, 0) / n;
+  let sse = 0, sst = 0, press = 0;
+  for (let i = 0; i < n; i++) {
+    const e = y[i] - dot(X[i], beta);
+    let h = 0; for (let a = 0; a < p; a++) h += X[i][a] * dot(inv[a], X[i]);
+    sse += e * e; sst += (y[i] - ybar) ** 2; press += (e / (1 - h)) ** 2;
+  }
+  const df = n - p, s2 = sse / df, k = p - 1;
+  const se = inv.map((r, i) => Math.sqrt(s2 * r[i]));
+  const t = beta.map((b, i) => b / se[i]);
+  const r2 = 1 - sse / sst;
+  return { beta, se, t, p: t.map(v => tTwoSided(v, df)), df, k, r2, adj: 1 - (1 - r2) * (n - 1) / (n - k - 1), pred: 1 - press / sst, sse, sst, press };
+}
+
+const G = { seed: 21, gap: 1, model: 1, axis: 'd', adjust: true, n: 30, hold: { d: 10, i: 4 }, probe: { d: 12, i: 4 }, pts: [] };
+const GCOL = ['#2f6db3', '#d1495b'], GNAME = ['Standard', 'Express'];
+const GY = 80;
+
+function buildG() {
+  const rnd = mulberry32(G.seed), norm = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+  G.pts = [];
+  for (let g = 0; g < 2; g++) for (let k = 0; k < G.n; k++) {
+    const x = 1 + 19 * rnd(), i = 1 + Math.floor(8 * rnd()), z = norm(), j = (rnd() - 0.5) * 0.36;
+    G.pts.push({ g, x, i, z, j, y: 0 });
+  }
+  refreshGY();
+}
+function refreshGY() {   // Standard: 14 + 2 d + 2 items.  Express: passes through the Standard line minus 18 at d = 10, slope 2 - gap.
+  for (const p of G.pts) {
+    const mean = p.g === 0 ? 14 + 2 * p.x + 2 * p.i : 16 + (2 - G.gap) * (p.x - 10) + 2 * p.i;
+    p.y = clamp(mean + 5 * p.z, 0, GY);
+  }
+}
+const GM = {
+  1: { cols: p => [1, p.x] },
+  2: { cols: p => [1, p.x, p.i] },
+  3: { cols: p => [1, p.x, p.i, p.g] },
+  4: { cols: p => [1, p.x, p.i, p.g, p.x * p.g] }
+};
+function gFits() {
+  const y = G.pts.map(p => p.y);
+  return [1, 2, 3, 4].map(m => ols(G.pts.map(GM[m].cols), y));
+}
+function gPredict(m, b, g, d, i) {
+  let v = b[0] + b[1] * d;
+  if (m >= 2) v += b[2] * i;
+  if (m >= 3) v += b[3] * g;
+  if (m >= 4) v += b[4] * g * d;
+  return v;
+}
+const pFmt = p => p < 0.001 ? '< 0.001' : '= ' + p.toFixed(3);
+
+const svgG = $('#svgG');
+let PG = makePlot(svgG, 640, 420, { l: 48, r: 16, t: 14, b: 42 }, [0, 22], [0, GY]);
+addClip(svgG, 'clipG', PG);
+const gAxG = el('g', {}, svgG), gDynG = el('g', {}, svgG);
+
+function lin(b0, terms) {     // "b0 + b1 × distance - b2 × items"
+  let t = fmt(b0);
+  for (const [c, name] of terms) t += ` ${c < 0 ? MINUS : '+'} ${fmt(Math.abs(c))} \u00d7 ${name}`;
+  return t;
+}
+
+function renderG() {
+  const fits = gFits(), m = G.model, f = fits[m - 1], b = f.beta, ax = G.axis;
+  const xd = ax === 'd' ? [0, 22] : [0, 9];
+  PG = makePlot(svgG, 640, 420, { l: 48, r: 16, t: 14, b: 42 }, xd, [0, GY]);
+  drawAxes(PG, gAxG, { xTicks: ax === 'd' ? range(0, 22, 2) : range(0, 9, 1), yTicks: range(0, GY, 10), xLabel: ax === 'd' ? 'Distance (km)' : 'Items in the order', yLabel: 'Delivery time (minutes)' });
+  const g = gDynG; clear(g);
+  const plot = el('g', { 'clip-path': 'url(#clipG)' }, g);
+
+  const hd = G.hold.d, hi = G.hold.i;
+  const pr = (gr, v) => ax === 'd' ? gPredict(m, b, gr, v, hi) : gPredict(m, b, gr, hd, v);
+  const axv = p => ax === 'd' ? p.x : p.i;
+  const shown = p => G.adjust ? pr(p.g, axv(p)) + (p.y - gPredict(m, b, p.g, p.x, p.i)) : p.y;
+
+  for (const p of G.pts) {
+    const xv = ax === 'i' ? p.i + p.j : p.x;
+    el('circle', { cx: PG.sx(xv), cy: PG.sy(clamp(shown(p), -5, GY + 5)), r: 4.4, fill: GCOL[p.g], 'fill-opacity': .6 }, plot);
+  }
+
+  const rng = gr => { const v = G.pts.filter(p => p.g === gr).map(axv); return [Math.min(...v), Math.max(...v)]; };
+  const r0 = rng(0), r1 = rng(1), all = [Math.min(r0[0], r1[0]), Math.max(r0[1], r1[1])];
+  const labels = [];
+  if (m <= 2) {
+    el('line', { x1: PG.sx(all[0]), x2: PG.sx(all[1]), y1: PG.sy(pr(0, all[0])), y2: PG.sy(pr(0, all[1])), stroke: '#2b3440', 'stroke-width': 3.4, 'stroke-linecap': 'round' }, plot);
+    labels.push(['All orders', '#2b3440', PG.sx(all[1]) + 8, PG.sy(pr(0, all[1]))]);
+  } else {
+    [r0, r1].forEach(([a, z], gr) => {
+      el('line', { x1: PG.sx(a), x2: PG.sx(z), y1: PG.sy(pr(gr, a)), y2: PG.sy(pr(gr, z)), stroke: GCOL[gr], 'stroke-width': 3.6, 'stroke-linecap': 'round' }, plot);
+      labels.push([GNAME[gr], GCOL[gr], PG.sx(z) + 8, PG.sy(pr(gr, z))]);
     });
   }
-  h+='<line class="mean" x1="'+L+'" x2="'+R+'" y1="'+PY(S.yb)+'" y2="'+PY(S.yb)+'"/>';
-  if($('cLS').checked&&S.ok)h+='<line class="ls" x1="'+PX(XR[0])+'" y1="'+PY(S.b0+S.b1*XR[0])+'" x2="'+PX(XR[1])+'" y2="'+PY(S.b0+S.b1*XR[1])+'"/>';
-  h+='<line class="fit" x1="'+PX(XR[0])+'" y1="'+PY(b0+b1*XR[0])+'" x2="'+PX(XR[1])+'" y2="'+PY(b0+b1*XR[1])+'"/>';
-  h+='</g>';
-  h+='<text class="tm" x="'+(R-4)+'" y="'+(PY(S.yb)-6)+'" font-size="12" text-anchor="end">mean of y (ȳ = '+f(S.yb,1)+')</text>';
-  pts.forEach(function(p){h+='<circle class="pt" cx="'+PX(p[0])+'" cy="'+PY(p[1])+'" r="6.5"><title>Drag me</title></circle>'});
-  [XL,XRH].forEach(function(x){h+='<circle class="hd" cx="'+PX(x)+'" cy="'+PY(Math.max(YR[0],Math.min(YR[1],b0+b1*x)))+'" r="9"><title>Drag to tilt or move the line</title></circle>'});
-  $('plot').innerHTML=h;
+  for (const [txt, col, x, y] of labels) {
+    const t = el('text', { x, y: y + 4 }, g); t.setAttribute('style', `fill:${col};font-size:14px;font-weight:700`); t.textContent = txt;
+  }
+
+  // marker on the chart's x variable
+  const val = G.probe[ax];
+  const yS = pr(0, val), yE = pr(1, val);
+  el('line', { x1: PG.sx(val), x2: PG.sx(val), y1: PG.m.t, y2: PG.m.t + PG.ih, stroke: '#566272', 'stroke-width': 1.2, 'stroke-dasharray': '4 4' }, g);
+  if (m <= 2) {
+    el('circle', { cx: PG.sx(val), cy: PG.sy(yS), r: 6, fill: '#fff', stroke: '#2b3440', 'stroke-width': 2.6 }, g);
+  } else {
+    el('circle', { cx: PG.sx(val), cy: PG.sy(yS), r: 6, fill: '#fff', stroke: GCOL[0], 'stroke-width': 2.8 }, g);
+    el('circle', { cx: PG.sx(val), cy: PG.sy(yE), r: 6, fill: '#fff', stroke: GCOL[1], 'stroke-width': 2.8 }, g);
+    const bx = PG.sx(val) + 12;
+    el('path', { d: `M${bx - 4},${PG.sy(yS)} H${bx} V${PG.sy(yE)} H${bx - 4}`, fill: 'none', stroke: '#2b3440', 'stroke-width': 1.6 }, g);
+    const t = el('text', { x: bx + 5, y: (PG.sy(yS) + PG.sy(yE)) / 2 + 4 }, g);
+    t.setAttribute('style', 'fill:#2b3440;font-size:12px;font-weight:600'); t.textContent = `gap ${fmt(Math.abs(yE - yS), 1)}`;
+  }
+
+  // equations
+  const eq = $('#gEq'); eq.innerHTML = '';
+  const line = (name, col, text) => { const d1 = document.createElement('div'); d1.className = 'eqline'; d1.innerHTML = `<b style="color:${col}">${name}</b>&nbsp; `; d1.appendChild(document.createTextNode(text)); eq.appendChild(d1); };
+  if (m === 1) line('Everyone', '#2b3440', 'time = ' + lin(b[0], [[b[1], 'distance']]));
+  else if (m === 2) line('Everyone', '#2b3440', 'time = ' + lin(b[0], [[b[1], 'distance'], [b[2], 'items']]));
+  else if (m === 3) {
+    line('Standard', GCOL[0], 'time = ' + lin(b[0], [[b[1], 'distance'], [b[2], 'items']]));
+    line('Express', GCOL[1], 'time = ' + lin(b[0] + b[3], [[b[1], 'distance'], [b[2], 'items']]));
+  } else {
+    line('Standard', GCOL[0], 'time = ' + lin(b[0], [[b[1], 'distance'], [b[2], 'items']]));
+    line('Express', GCOL[1], 'time = ' + lin(b[0] + b[3], [[b[1] + b[4], 'distance'], [b[2], 'items']]));
+  }
+
+  // marker readout
+  const dist = ax === 'd' ? val : hd, items = ax === 'd' ? hi : val;
+  let pt = `At ${fmt(dist, 1)} km` + (m >= 2 ? ` with ${items} item${items === 1 ? '' : 's'}` : '') + ': ';
+  if (m <= 2) pt += `the model predicts ${fmt(yS, 1)} minutes for every order, whatever the shipping type.`;
+  else {
+    const gp = yE - yS;
+    pt += `Standard ${fmt(yS, 1)} minutes, Express ${fmt(yE, 1)} minutes, so Express is ${fmt(Math.abs(gp), 1)} minutes ${gp < 0 ? 'faster' : 'slower'}. ` +
+      (m === 3 ? 'The gap is the same at every distance and every item count.' : `The gap ${gp * b[4] > 0 ? 'widens' : 'narrows'} by ${fmt(Math.abs(b[4]), 2)} minutes for every extra km, and does not depend on items.`);
+  }
+  $('#gProbe').textContent = pt;
+
+  // takeaway
+  const [f1, f2, f3, f4] = fits;
+  let tk;
+  if (m === 1) tk = `Distance alone explains R² = ${fmt(f1.r2, 3)} of the variation. Each extra km adds ${fmt(b[1], 2)} minutes, but orders with more items and orders shipped Express are all mixed together. Add items next.`;
+  else if (m === 2) tk = `Holding distance fixed, each extra item adds ${fmt(b[2], 2)} minutes (p ${pFmt(f2.p[2])}). Adjusted R² goes from ${fmt(f1.adj, 3)} (model 1) to ${fmt(f2.adj, 3)}. Express and Standard orders are still on one line.`;
+  else if (m === 3) tk = `Holding distance and items fixed, Express orders are ${fmt(Math.abs(b[3]), 1)} minutes ${b[3] < 0 ? 'faster' : 'slower'} than Standard at every distance (p ${pFmt(f3.p[3])}). Adjusted R² goes from ${fmt(f2.adj, 3)} (model 2) to ${fmt(f3.adj, 3)}.`;
+  else if (f4.p[4] < 0.05) tk = `The distance slopes differ: ${fmt(b[1], 2)} minutes per km for Standard against ${fmt(b[1] + b[4], 2)} for Express. The interaction term is significant (p ${pFmt(f4.p[4])}), and adjusted R² goes from ${fmt(f3.adj, 3)} (parallel lines) to ${fmt(f4.adj, 3)}.`;
+  else tk = `The distance slopes are close (${fmt(b[1], 2)} and ${fmt(b[1] + b[4], 2)} minutes per km) and the interaction term is not significant (p ${pFmt(f4.p[4])}). Parallel lines fit about as well: adjusted R² is ${fmt(f3.adj, 3)} for model 3 and ${fmt(f4.adj, 3)} for model 4. When slopes match, the simpler model is enough.`;
+  $('#gTake').textContent = tk;
+
+  // coefficient table
+  const W = {
+    intercept: m === 1 ? 'Predicted time at distance 0, for all orders' : 'Standard order at distance 0' + (m >= 2 ? ' with 0 items' : ''),
+    distance: m === 1 ? 'Extra minutes per km' : m === 4 ? 'Extra minutes per km for Standard orders, holding items fixed' : 'Extra minutes per km, holding the other predictors fixed',
+    items: 'Extra minutes per item, holding the other predictors fixed',
+    express: m === 3 ? 'Express minus Standard, holding distance and items fixed' : 'Express minus Standard at distance 0, holding items fixed',
+    inter: 'How much the Express distance slope differs from the Standard distance slope'
+  };
+  const rows = [['Intercept', W.intercept], ['distance', W.distance], ['items', W.items], ['Express', W.express], ['distance \u00d7 Express', W.inter]].filter((_, k) => k < f.beta.length);
+  const tb = $('#gCoef'); tb.innerHTML = '';
+  const hr = tb.insertRow();
+  ['Term', 'Estimate', 'Std. error', 't', 'p-value', 'In plain words'].forEach((h, k) => { const c = document.createElement('th'); c.textContent = h; if (k === 5) c.className = 'w'; hr.appendChild(c); });
+  f.beta.forEach((v, k) => {
+    const tr = tb.insertRow();
+    // models 1 and 2 have no Express column, so map term names by model
+    const names = m === 1 ? [0, 1] : m === 2 ? [0, 1, 2] : m === 3 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4];
+    const row = rows[names[k]];
+    [row[0], fmt(v, 3), fmt(f.se[k], 3), fmt(f.t[k], 2), pFmt(f.p[k]).replace('= ', '')].forEach(x => { tr.insertCell().textContent = x; });
+    const c = tr.insertCell(); c.className = 'w'; c.textContent = row[1];
+  });
+
+  // comparison table
+  const cb = $('#gCmp'); cb.innerHTML = '';
+  const hc = cb.insertRow();
+  ['Model', 'Predictors (k)', 'R²', 'Adjusted R²', 'Predicted R²'].forEach(h => { const c = document.createElement('th'); c.textContent = h; hc.appendChild(c); });
+  [['1. Distance only', f1], ['2. + items', f2], ['3. + Express (parallel lines)', f3], ['4. + distance \u00d7 Express (separate slopes)', f4]].forEach(([nm, ff], k) => {
+    const tr = cb.insertRow(); if (k + 1 === m) tr.className = 'sel';
+    [nm, ff.k, fmt(ff.r2, 3), fmt(ff.adj, 3), fmt(ff.pred, 3)].forEach(x => { tr.insertCell().textContent = x; });
+  });
+
+  // sliders and labels
+  const hold = $('#gHold');
+  if (ax === 'd') {
+    $('#gHoldLab').textContent = 'Items held at'; hold.min = 1; hold.max = 8; hold.value = G.hold.i;
+    $('#gHoldVal').textContent = G.hold.i + (m === 1 ? ' (items are not in model 1)' : '');
+  } else {
+    $('#gHoldLab').textContent = 'Distance held at'; hold.min = 1; hold.max = 20; hold.value = G.hold.d;
+    $('#gHoldVal').textContent = G.hold.d + ' km';
+  }
+  $('#gGapVal').textContent = `${fmt(G.gap)} (Standard ${fmt(2)}, Express ${fmt(2 - G.gap)} min per km)`;
 }
 
-function update(){
-  var S=stats(),Q=sums(S),sst=S.sst,r2=sst>0?1-Q.sse/sst:0;
-  $('o1').textContent=f(b1,2);$('o0').textContent=f(b0,2);
-  $('s1').value=Math.max(-1,Math.min(4,b1));$('s0').value=Math.max(-5,Math.min(20,b0));
-  $('vsst').textContent=f(sst,1);$('vssr').textContent=f(Q.ssr,1);$('vsse').textContent=f(Q.sse,1);
-  $('vr2').textContent=f(r2,3);
-  var diff=Math.abs(Q.ssr+Q.sse-sst);
-  $('vid').textContent=(diff<=0.005*Math.max(sst,1))?'SSR + SSE = '+f(Q.ssr+Q.sse,1)+' = SST ✓':'SSR + SSE = '+f(Q.ssr+Q.sse,1)+', not equal to SST ('+f(sst,1)+')';
-  var mx=Math.max(sst,Q.ssr,Q.sse,1e-9);
-  $('bsst').style.width=(sst/mx*100)+'%';$('bssr').style.width=(Q.ssr/mx*100)+'%';$('bsse').style.width=(Q.sse/mx*100)+'%';
-  $('psst').textContent='100%';$('pssr').textContent=sst>0?f(100*Q.ssr/sst,0)+'%':'–';$('psse').textContent=sst>0?f(100*Q.sse/sst,0)+'%':'–';
-  $('r2fill').style.width=(Math.max(0,Math.min(1,r2))*100)+'%';$('r2txt').textContent=f(r2,2);
-  $('r2txt').style.color=(r2>0.12)?'var(--bg)':'var(--text)';
-  if(S.ok){
-    var mn=0;pts.forEach(function(p){var e=p[1]-(S.b0+S.b1*p[0]);mn+=e*e});
-    if(Math.abs(b0-S.b0)<0.1&&Math.abs(b1-S.b1)<0.04)$('msg').textContent='You found the least squares line: SSE is as small as it can be ('+f(mn,1)+'), R² is as high as it can be ('+f(1-mn/sst,3)+'), and SST = SSR + SSE.';
-    else if(r2<0)$('msg').textContent='This line fits worse than just using the mean, so R² is negative.';
-    else $('msg').textContent='Your SSE is '+f(Q.sse-mn,1)+' above the minimum ('+f(mn,1)+'). The best possible R² is '+f(1-mn/sst,3)+'.';
-  }else $('msg').textContent='Add at least two points with different x values.';
-  draw(S);
+let gProbing = false;
+const gProbeMove = e => {
+  const { px } = svgPoint(PG, e), v = PG.ix(px);
+  G.probe[G.axis] = G.axis === 'd' ? round2(clamp(v, 0.5, 21.5)) : clamp(Math.round(v), 1, 8);
+  renderG();
+};
+svgG.addEventListener('pointerdown', e => { gProbing = true; svgG.setPointerCapture(e.pointerId); gProbeMove(e); });
+svgG.addEventListener('pointermove', e => { if (gProbing) gProbeMove(e); });
+svgG.addEventListener('pointerup', () => { gProbing = false; });
+svgG.addEventListener('pointercancel', () => { gProbing = false; });
+$$('input[name=gmodel]').forEach(r => r.addEventListener('change', () => { if (r.checked) { G.model = +r.value; renderG(); } }));
+$$('input[name=gaxis]').forEach(r => r.addEventListener('change', () => { if (r.checked) { G.axis = r.value; renderG(); } }));
+$('#gAdj').addEventListener('change', e => { G.adjust = e.target.checked; renderG(); });
+$('#gHold').addEventListener('input', e => { if (G.axis === 'd') G.hold.i = +e.target.value; else G.hold.d = +e.target.value; renderG(); });
+$('#gGap').addEventListener('input', e => { G.gap = +e.target.value; refreshGY(); renderG(); });
+$('#gNew').addEventListener('click', () => { G.seed = 1 + Math.floor(Math.random() * 99999); buildG(); renderG(); });
+function resetG() {
+  G.seed = 21; G.gap = 1; G.model = 1; G.axis = 'd'; G.adjust = true; G.hold = { d: 10, i: 4 }; G.probe = { d: 12, i: 4 }; buildG();
+  $$('input[name=gmodel]')[0].checked = true; $$('input[name=gaxis]')[0].checked = true; $('#gAdj').checked = true; $('#gGap').value = 1;
 }
 
-document.querySelectorAll('input[name=view]').forEach(function(r){r.addEventListener('change',function(){view=this.value;update()})});
-document.querySelectorAll('input[name=mode]').forEach(function(r){r.addEventListener('change',function(){mode=this.value;update()})});
-$('cLS').addEventListener('change',update);
-$('s1').addEventListener('input',function(){stop();b1=+this.value;update()});
-$('s0').addEventListener('input',function(){stop();b0=+this.value;update()});
-function stop(){if(anim){cancelAnimationFrame(anim);anim=null}}
-function animTo(t0,t1){stop();var a0=b0,a1=b1,st=null,dur=700;
-  function step(ts){if(st===null)st=ts;var u=Math.min(1,(ts-st)/dur),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;b0=a0+(t0-a0)*e;b1=a1+(t1-a1)*e;update();if(u<1)anim=requestAnimationFrame(step);else anim=null}
-  anim=requestAnimationFrame(step)}
-$('snap').addEventListener('click',function(){var S=stats();if(S.ok)animTo(S.b0,S.b1)});
-$('flat').addEventListener('click',function(){animTo(stats().yb,0)});
-$('reset').addEventListener('click',function(){stop();pts=DEF.map(function(p){return p.slice()});b0=stats().yb;b1=0;update()});
-$('rand').addEventListener('click',function(){stop();pts=[];for(var i=0;i<15;i++){var x=1+Math.random()*7,y=3+1.5*x+(Math.random()+Math.random()+Math.random()-1.5)*5;pts.push([Math.round(x*10)/10,Math.max(1,Math.min(21,Math.round(y*10)/10))])}b0=stats().yb;b1=0;update()});
-$('undo').addEventListener('click',function(){if(pts.length>2){pts.pop();update()}});
+/* ---------- go ---------- */
+function renderAll() { renderA(); renderB(); renderG(); }
+function renderData() { renderA(); renderB(); }
+loadDefault(); state.loo = pickBiggestLoo(); buildG(); renderAll();
 
-var svg=$('plot');
-function toData(e){var r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*W,sy=(e.clientY-r.top)/r.height*H;
-  return{sx:sx,sy:sy,x:XR[0]+(sx-L)/(R-L)*(XR[1]-XR[0]),y:YR[0]+(B-sy)/(B-T)*(YR[1]-YR[0])}}
-svg.addEventListener('pointerdown',function(e){
-  var d=toData(e),i,best=null,bd=15;
-  [XL,XRH].forEach(function(x,k){var dx=PX(x)-d.sx,dy=PY(Math.max(YR[0],Math.min(YR[1],b0+b1*x)))-d.sy,dist=Math.sqrt(dx*dx+dy*dy);if(dist<bd){bd=dist;best={t:'h',k:k}}});
-  if(!best){for(i=0;i<pts.length;i++){var ddx=PX(pts[i][0])-d.sx,ddy=PY(pts[i][1])-d.sy,dd=Math.sqrt(ddx*ddx+ddy*ddy);if(dd<bd){bd=dd;best={t:'p',k:i}}}}
-  if(best){stop();drag=best;e.preventDefault()}
-  else if(d.sx>L&&d.sx<R&&d.sy>T&&d.sy<B&&pts.length<25){pts.push([Math.round(d.x*10)/10,Math.round(d.y*10)/10]);update();e.preventDefault()}
-});
-window.addEventListener('pointermove',function(e){
-  if(!drag)return;var d=toData(e);
-  if(drag.t==='p'){pts[drag.k][0]=Math.max(XR[0]+0.1,Math.min(XR[1]-0.1,Math.round(d.x*20)/20));pts[drag.k][1]=Math.max(YR[0]+0.2,Math.min(YR[1]-0.2,Math.round(d.y*10)/10))}
-  else{var yl=b0+b1*XL,yr=b0+b1*XRH,ny=Math.max(-4,Math.min(26,d.y));if(drag.k===0)yl=ny;else yr=ny;b1=(yr-yl)/(XRH-XL);b0=yl-b1*XL}
-  update();
-});
-window.addEventListener('pointerup',function(){drag=null});
-window.addEventListener('pointercancel',function(){drag=null});
-
-b0=stats().yb;b1=0;update();
 })();
 </script>
 </body>
